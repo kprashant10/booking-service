@@ -8,10 +8,19 @@ import org.springframework.web.bind.annotation.*;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BookingException.class)
-    public ResponseEntity<ErrorResponse> handleBooking(BookingException ex) {
+    public ResponseEntity<String> handleBooking(BookingException ex) {
         return new ResponseEntity<>(
-                new ErrorResponse(ex.getMessage(), 400),
-                HttpStatus.BAD_REQUEST
+                ex.getMessage(),
+                HttpStatus.valueOf(ex.getStatus())
+        );
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
+
+        return new ResponseEntity<>(
+                new ErrorResponse("Internal Server Error", 500),
+                HttpStatus.INTERNAL_SERVER_ERROR
         );
     }
 }

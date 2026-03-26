@@ -1,16 +1,27 @@
 package movies.booking.service.service;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import movies.booking.service.dto.BookingRequest;
 import movies.booking.service.dto.LockRequest;
 import movies.booking.service.exception.BookingException;
+import movies.booking.service.exception.ErrorResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+
+import java.util.Map;
 
 @Service
 public class BookingService {
+
+    @Value("${inventory.service.lock.url}")
+    private String lockUrl;
+    @Value("${inventory.service.confirm.url}")
+    private String confirmUrl;
 
     private final RestTemplate restTemplate;
 
@@ -39,24 +50,26 @@ public class BookingService {
 
             HttpEntity<LockRequest> entity = new HttpEntity<>(lockRequest, headers);
 
-            // 🔹 CALL LOCK
             restTemplate.postForObject(
-                    "http://localhost:8081/inventory/lock",
+                    lockUrl,
                     entity,
                     String.class
             );
-
-            // 🔹 CALL CONFIRM
+            //ToDo payment Service call to make payment
             restTemplate.postForObject(
-                    "http://localhost:8081/inventory/confirm",
+                    confirmUrl,
                     entity,
                     String.class
             );
 
             return "BOOKING SUCCESS";
 
-        } catch (Exception e) {
-            throw new BookingException("Booking failed: " + e.getMessage());
+        } catch (HttpClientErrorException e) {
+            throw new BookingException(
+                    e.getResponseBodyAsString(),
+                    e.getStatusCode().value()
+            );
+
         }
     }
 }
